@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TruthLens AI</title>
+    <style>
+        body {
+            background: #101827;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+            padding: 50px 20px;
+        }
+        .container {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 550px;
+            margin: auto;
+        }
+        h1 {
+            color: #38bdf8;
+        }
+        textarea {
+            width: 90%;
+            height: 120px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        button {
+            background: #0284c7;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>TruthLens AI</h1>
+        <p>Discover the truth behind the information.</p>
+
+        <form method="POST" action="/check" enctype="multipart/form-data">
+
+            <textarea name="user_text" placeholder="Paste your text here...">{{ user_text or '' }}</textarea>
+
+            <br><br>
+
+            <label>Upload Photo:</label>
+            <br><br>
+
+            <input type="file" name="photo" accept="image/*">
+
+            <br><br>
+
+            <button type="submit">Check Information</button>
+        </form>
+        {% if analysis_result %}
+    <h2>Photo Analysis</h2>
+    <p>{{ analysis_result }}</p>
+{% endif %}
+        {% if result %}
+            <h2>Result</h2>
+            <p>{{ result }}</p>
+            <a href="{{ search_url }}" target="_blank">
+                Search Fact Checks on Google
+            </a>
+        {% endif %}
+
+    </div>
+</body>
+</html>
