@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruthLens AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <h2>🔍 TruthLens AI</h2>
+
+    <div style="display:flex;align-items:center;gap:20px;">
+
+        <span>AI Detection Platform</span>
+
+        {% if session.get('user_id') %}
+            <span>Welcome, {{ session.get('username') }}</span>
+
+            <a href="{{ url_for('logout') }}"
+               style="color:white;text-decoration:none;
+               background:#6554e8;padding:10px 18px;
+               border-radius:7px;">
+                Logout
+            </a>
+        {% else %}
+            <a href="{{ url_for('login') }}"
+               style="color:white;text-decoration:none;">
+                Login
+            </a>
+        {% endif %}
+
+    </div>
+</nav>
+
+<div class="layout">
+
+<aside class="sidebar">
+
+    <h3>MAIN MENU</h3>
+
+    <a href="#" onclick="showPage('home');return false;">🏠 Dashboard</a>
+
+    <a href="#" onclick="showPage('image');return false;">📷 Image Detection</a>
+
+    <a href="#" onclick="showPage('video');return false;">🎬 Video Detection</a>
+
+    <a href="#" onclick="showPage('history');return false;">📁 Analysis History</a>
+
+    <a href="#" onclick="showPage('about');return false;">ℹ️ About</a>
+
+</aside>
+
+<main class="main-content">
+
+<!-- DASHBOARD -->
+
+<section id="home" class="page active">
+
+    <h1>Welcome to TruthLens AI</h1>
+
+    <p class="subtitle">
+        AI Image and Video Detection Dashboard
+    </p>
+
+    <h2>Image Statistics</h2>
+
+    <div class="stats-container">
+
+        <div class="stat-card">
+            <h3>Total Images</h3>
+            <h1>{{ stats.total_images }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Real Images</h3>
+            <h1>{{ stats.real }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>AI Generated Images</h3>
+            <h1>{{ stats.ai_generated }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Uncertain Images</h3>
+            <h1>{{ stats.uncertain_images }}</h1>
+        </div>
+
+    </div>
+
+    <h2 style="margin-top:30px;">Video Statistics</h2>
+
+    <div class="stats-container">
+
+        <div class="stat-card">
+            <h3>Total Videos</h3>
+            <h1>{{ stats.total_videos }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Real Videos</h3>
+            <h1>{{ stats.real_videos }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>AI Generated Videos</h3>
+            <h1>{{ stats.ai_generated_videos }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Uncertain Videos</h3>
+            <h1>{{ stats.uncertain_videos }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Video Frames Analysed</h3>
+            <h1>{{ stats.total_video_frames }}</h1>
+        </div>
+
+    </div>
+
+    <div class="upload-card">
+
+        <h2>TruthLens AI</h2>
+
+        <p>
+            Analyze images and videos using Artificial Intelligence.
+        </p>
+
+        <button onclick="showPage('image')">
+            Start Image Analysis
+        </button>
+
+        <button onclick="showPage('video')">
+            Start Video Analysis
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- IMAGE DETECTION -->
+
+<section id="image" class="page">
+
+    <h1>Image Detection</h1>
+
+    <p class="subtitle">
+        Upload an image for AI analysis
+    </p>
+
+    <div class="upload-card">
+
+        <form action="/check"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <h2>Upload Your Image</h2>
+
+            <div class="upload-area">
+
+                <div class="upload-icon">📁</div>
+
+                <input type="file"
+                       name="file"
+                       accept="image/png,image/jpeg,image/webp"
+                       required
+                       onchange="previewImage(event)">
+
+                <img id="preview"
+                     alt="Image Preview"
+                     style="display:none;max-width:100%;max-height:250px;">
+
+            </div>
+
+            <button type="submit">
+                Analyze Image →
+            </button>
+
+        </form>
+
+        {% if message and not video_results and not video_filename %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        {% if prediction %}
+
+        <div class="result-box image-result">
+
+            <h2>Image Analysis Result</h2>
+
+            <img src="{{ image_url }}"
+                 class="result-image"
+                 alt="Analyzed image">
+
+            <h3>Prediction: {{ prediction }}</h3>
+
+            <h1>{{ confidence }}%</h1>
+
+            <p>Model Confidence Score</p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- VIDEO DETECTION -->
+
+<section id="video" class="page">
+
+    <h1>Video Detection</h1>
+
+    <p class="subtitle">
+        Upload a video for frame-based analysis
+    </p>
+
+    <div class="upload-card">
+
+        <form action="/check-video"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <h2>Upload Your Video</h2>
+
+            <div class="upload-area">
+
+                <div class="upload-icon">🎬</div>
+
+                <input type="file"
+                       name="video"
+                       accept=".mp4,.mov,.avi"
+                       required
+                       onchange="previewVideo(event)">
+
+                <video id="videoPreview"
+                       controls
+                       style="display:none;max-width:100%;max-height:250px;">
+                </video>
+
+            </div>
+
+            <button type="submit">
+                Analyze Video →
+            </button>
+
+        </form>
+
+        {% if message and video_results %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        {% if video_results %}
+
+        <div class="result-box video-result">
+
+            <h2>Video Analysis Result</h2>
+
+            <h3>{{ video_filename }}</h3>
+
+            <h2>Prediction: {{ video_prediction }}</h2>
+
+            <h1>{{ video_confidence }}%</h1>
+
+            <p>Average Frame Confidence</p>
+
+            <h3>Frame-wise Analysis</h3>
+
+            {% for item in video_results %}
+
+                <p>
+                    Frame {{ loop.index }}:
+
+                    <strong>{{ item.prediction }}</strong>
+
+                    - {{ "%.2f"|format(item.confidence) }}%
+                </p>
+
+            {% endfor %}
+
+            <p>
+                Note: Preliminary frame-based screening,
+                not verified deepfake detection.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- ANALYSIS HISTORY -->
+
+<section id="history" class="page">
+
+    <h1>Analysis History</h1>
+
+    <p class="subtitle">
+        Your recent analysis records
+    </p>
+
+    <div class="upload-card">
+
+        {% if history %}
+
+            {% for item in history %}
+
+            <div class="history-card">
+
+                {% if item.image_url %}
+
+                    <img src="{{ item.image_url }}"
+                         alt="Analyzed image">
+
+                {% else %}
+
+                    <div class="upload-icon">🎬</div>
+
+                {% endif %}
+
+                <div class="history-info">
+
+                    <h3>{{ item.filename }}</h3>
+
+                    <p>
+                        Type: {{ item.type|default('image')|title }}
+                    </p>
+
+                    <p>
+                        Prediction: {{ item.prediction }}
+                    </p>
+
+                    <p>
+                        Confidence: {{ item.confidence }}%
+                    </p>
+
+                    {% if item.type == "video" %}
+
+                        <p>
+                            Frames Analysed: {{ item.frames }}
+                        </p>
+
+                    {% endif %}
+
+                    <small>{{ item.date }}</small>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No analysis history available yet.</p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- ABOUT -->
+
+<section id="about" class="page">
+
+    <h1>About TruthLens AI</h1>
+
+    <div class="about-card">
+
+        <h2>Our Project</h2>
+
+        <p>
+            TruthLens AI is an AI-based project designed
+            to analyze images and selected video frames
+            for possible AI-generated content.
+        </p>
+
+    </div>
+
+</section>
+
+</main>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+function showPage(pageId) {
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    const selectedPage = document.getElementById(pageId);
+
+    if (selectedPage) {
+        selectedPage.classList.add("active");
+    }
+
+}
+
+
+function previewImage(event) {
+
+    const preview = document.getElementById("preview");
+
+    if (event.target.files.length > 0) {
+
+        preview.src = URL.createObjectURL(
+            event.target.files[0]
+        );
+
+        preview.style.display = "block";
+
+    }
+
+}
+
+
+function previewVideo(event) {
+
+    const preview = document.getElementById("videoPreview");
+
+    if (event.target.files.length > 0) {
+
+        preview.src = URL.createObjectURL(
+            event.target.files[0]
+        );
+
+        preview.style.display = "block";
+
+    }
+
+}
+
+
+// Automatically open result page
+
+window.onload = function() {
+
+    const imageResult = document.querySelector(".image-result");
+
+    const videoResult = document.querySelector(".video-result");
+
+    if (imageResult) {
+
+        showPage("image");
+
+    }
+    else if (videoResult) {
+
+        showPage("video");
+
+    }
+
+};
+
+</script>
+
+</body>
+</html>

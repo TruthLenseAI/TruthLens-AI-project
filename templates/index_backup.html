@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruthLens AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body><nav class="navbar">
+    <h2>🔍 TruthLens AI</h2>
+    <span>AI Detection Platform</span>
+</nav><div class="layout"><aside class="sidebar">
+    <h3>Dashboard</h3>
+    <a href="/">🏠 Home</a>
+    <a href="#upload">📷 Image Detection</a>
+    <a href="#video">🎬 Video Detection</a>
+    <a href="#statistics">📊 Statistics</a>
+    <a href="#history">📁 Analysis History</a>
+    <a href="#about">ℹ️ About AI</a>
+</aside>
+
+<main class="main-content">
+
+    <h1>Welcome to TruthLens AI</h1>
+    <p class="subtitle">
+        Detect whether an image or video contains AI-generated content
+    </p>
+
+    <!-- DASHBOARD STATISTICS -->
+
+    <section id="statistics" class="stats-section">
+        <h2>📊 Dashboard Statistics</h2>
+
+        <div class="stats-container">
+
+            <div class="stat-card">
+                <div class="stat-icon">🖼️</div>
+                <h3>Total Images</h3>
+                <h1>{{ stats.total }}</h1>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <h3>Real Images</h3>
+                <h1>{{ stats.real }}</h1>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🤖</div>
+                <h3>AI Generated</h3>
+                <h1>{{ stats.ai_generated }}</h1>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- IMAGE DETECTION -->
+
+    <section class="upload-card" id="upload">
+
+        <h2>Upload Your Image</h2>
+        <p>Select an image for AI analysis</p>
+
+        <form action="/check" method="POST"
+              enctype="multipart/form-data">
+
+            <div class="upload-area">
+
+                <div class="upload-icon">📁</div>
+                <h3>Choose Your Image</h3>
+
+                <input type="file"
+                       name="file"
+                       accept="image/png,image/jpeg,image/webp"
+                       required
+                       onchange="previewImage(event)">
+
+                <img id="preview" alt="Image Preview">
+
+            </div>
+
+            <button type="submit">Analyze Image →</button>
+
+        </form>
+
+        {% if message and not video_results %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        {% if prediction %}
+
+        <div class="result-box">
+
+            <h2>AI Analysis Result</h2>
+
+            <img src="{{ image_url }}"
+                 class="result-image"
+                 alt="Uploaded image">
+
+            <h3>Prediction: {{ prediction }}</h3>
+
+            <p>Model Confidence Score</p>
+            <h1>{{ confidence }}%</h1>
+
+            <a href="/" class="try-btn">Try Another Image</a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <!-- VIDEO DETECTION -->
+
+    <section class="upload-card" id="video">
+
+        <h2>🎬 Video Detection</h2>
+
+        <p>Upload a video for AI frame analysis</p>
+
+        <form action="/check-video"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <div class="upload-area">
+
+                <div class="upload-icon">🎥</div>
+
+                <h3>Choose Your Video</h3>
+
+                <input type="file"
+                       name="video"
+                       accept=".mp4,.mov,.avi,video/mp4,video/quicktime,video/x-msvideo"
+                       required
+                       onchange="previewVideo(event)">
+
+                <video id="videoPreview"
+                       controls
+                       style="display:none; max-width:100%; max-height:250px; margin:20px auto;">
+                </video>
+
+            </div>
+
+            <button type="submit">Analyze Video →</button>
+
+        </form>
+
+        {% if message and video_results %}
+            <p class="message">{{ message }}</p>
+        {% endif %}
+
+        {% if video_results %}
+
+        <div class="result-box">
+
+            <h2>Video Analysis Result</h2>
+
+            <h3>{{ video_filename }}</h3>
+
+            <p>Average Frame Confidence</p>
+
+            <h1>{{ video_confidence }}%</h1>
+
+            <h3>Frame-wise Predictions</h3>
+
+            {% for item in video_results %}
+
+            <p>
+                Frame {{ loop.index }}:
+                <strong>{{ item.prediction }}</strong>
+                - {{ "%.2f"|format(item.confidence) }}%
+            </p>
+
+            {% endfor %}
+
+            <p>
+                Note: This is preliminary frame-based screening,
+                not a verified deepfake detection result.
+            </p>
+
+            <a href="/" class="try-btn">Try Another Video</a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <!-- RECENT ANALYSIS HISTORY -->
+
+    <section class="history-section" id="history">
+
+        <h2>📁 Recent Analysis History</h2>
+
+        <p class="history-subtitle">
+            Your recently analyzed images and videos
+        </p>
+
+        {% if history %}
+
+        <div class="history-container">
+
+            {% for item in history %}
+
+            <div class="history-card">
+
+                {% if item.image_url %}
+                <img src="{{ item.image_url }}"
+                     alt="Analyzed Image">
+                {% else %}
+                <div class="upload-icon">🎬</div>
+                {% endif %}
+
+                <div class="history-info">
+
+                    <h3>{{ item.filename }}</h3>
+
+                    <p>
+                        Prediction:
+                        <strong>{{ item.prediction }}</strong>
+                    </p>
+
+                    <p>
+                        Confidence:
+                        <strong>{{ item.confidence }}%</strong>
+                    </p>
+
+                    <small>{{ item.date }}</small>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <p class="empty-history">
+            No analysis history available yet.
+        </p>
+
+        {% endif %}
+
+    </section>
+
+    <!-- ABOUT -->
+
+    <section class="about-card" id="about">
+
+        <h2>About TruthLens AI</h2>
+
+        <p>
+            TruthLens AI uses Artificial Intelligence
+            to analyze images and selected video frames
+            for possible AI-generated content.
+        </p>
+
+    </section>
+
+    <footer>
+        © 2026 TruthLens AI | AI Image & Video Analysis System
+    </footer>
+
+</main>
+
+</div><script>
+
+function previewImage(event) {
+
+    const preview = document.getElementById("preview");
+
+    if (event.target.files.length > 0) {
+
+        preview.src = URL.createObjectURL(
+            event.target.files[0]
+        );
+
+        preview.style.display = "block";
+    }
+}
+
+function previewVideo(event) {
+
+    const preview = document.getElementById("videoPreview");
+
+    if (event.target.files.length > 0) {
+
+        preview.src = URL.createObjectURL(
+            event.target.files[0]
+        );
+
+        preview.style.display = "block";
+    }
+}
+
+</script></body>
+</html>
